@@ -298,7 +298,7 @@ tbl_search:['بحث في الجدول…','Search table…']});
 
 
 'use strict';
-const VER='1.0.0';
+const VER='1.0.1';
 const $=(s,r=document)=>r.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,9);
@@ -1950,6 +1950,32 @@ const _render=window.render;window.render=function(){_render();if(pend&&!documen
 /* ---- boot ---- */
 const _mig=window.migrate;window.migrate=async function(){await _mig();try{const r=await idbGet('kv','fh');if(r&&r.h){FH=r.h;setTimeout(()=>syncNow('open'),1200)}}catch(e){}};
 window.__sync={syncNow,useHandle:async h=>{FH=h;await kvPut(h)},state:()=>ST_,verify,push,DEV};
+})();
+
+</script>
+<script>
+/*ES-APP-1.0.1*/
+(function(){
+if(window.__esapp)return;window.__esapp=1;
+const T=(a,e)=>lang=='ar'?a:e;
+const BUILD='2026-12-29';
+let DEF=null,installed=false;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();DEF=e;try{if(ST.tab=='sync')render()}catch(x){}});
+window.addEventListener('appinstalled',()=>{installed=true;DEF=null;try{render()}catch(x){}});
+const standalone=()=>(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;
+const ios=()=>/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform=='MacIntel'&&navigator.maxTouchPoints>1);
+Object.assign(L,{sync:['التطبيق والمزامنة','App & sync']});
+const row=(k,v)=>`<tr><td class="mu">${k}</td><td>${v}</td></tr>`;
+function card(){const sa=standalone()||installed,sec=window.isSecureContext,sw='serviceWorker' in navigator;
+ const how=sa?'':DEF?`<button class="b pr" data-a="appinst">${IC('download')}${T('تثبيت التطبيق','Install app')}</button>`:ios()?`<p class="mu">${T('على آيفون: افتح الموقع في Safari، اضغط زر المشاركة ثم «إضافة إلى الشاشة الرئيسية».','On iPhone: open the site in Safari, tap Share, then “Add to Home Screen”.')}</p>`:`<p class="mu">${T('إن لم يظهر زر التثبيت، استخدم قائمة المتصفح (ثلاث نقاط) ثم «تثبيت التطبيق» أو أيقونة التثبيت في شريط العنوان على الحاسوب.','If no install button appears, use the browser menu (three dots) then “Install app”, or the install icon in the address bar on desktop.')}</p>`;
+ return `<div class="card"><h3>${IC('info')} ${T('عن البرنامج والتثبيت','About & installation')}</h3><table><tbody>${row(T('الإصدار','Version'),'<b dir="ltr">'+VER+'</b> · '+T('بناء','build')+' '+BUILD)}${row(T('أحدث إصدار منشور','Latest published'),'<span id="apv">…</span>')}${row(T('العنوان','Address'),'<span dir="ltr">'+esc(location.origin+location.pathname)+'</span>')}${row(T('اتصال آمن (HTTPS)','Secure (HTTPS)'),sec?'<span class="bd active">✔</span>':'<span class="bd void">'+T('لا — لن يُثبَّت ولن يعمل دون إنترنت','No — cannot install or work offline')+'</span>')}${row(T('وضع التشغيل','Run mode'),sa?'<span class="bd active">'+T('مثبّت كتطبيق','Installed app')+'</span>':'<span class="bd">'+T('داخل المتصفح','In browser')+'</span>')}${row(T('العمل دون إنترنت','Offline readiness'),'<span id="apo">…</span>')}${row(T('الاتصال الآن','Connection'),navigator.onLine?T('متصل','Online'):T('غير متصل','Offline'))}</tbody></table><div class="bt">${how}<button class="b" data-a="appchk">${IC('refresh')}${T('التحقق من التحديثات','Check for updates')}</button><button class="b" data-a="appclr">${IC('trash')}${T('مسح الذاكرة المؤقتة وإعادة التحميل','Clear cache & reload')}</button></div><p class="mu" style="line-height:1.8">${T('التحديث: عند نشر نسخة جديدة يحملها المتصفح تلقائيًا، حدّث الصفحة مرتين لتفعيلها. مسح الذاكرة المؤقتة لا يحذف بياناتك.','Updating: when a new version is published the browser fetches it automatically; reload twice to activate it. Clearing the cache does not delete your data.')}</p></div>`}
+async function fill(){const a=document.getElementById('apv'),o=document.getElementById('apo');if(a){try{const t=await (await fetch('index.html',{cache:'no-store'})).text(),m=t.match(/const VER='([^']+)'/);a.innerHTML=m?(m[1]==VER?'<b dir="ltr">'+m[1]+'</b> <span class="bd active">'+T('أنت على آخر إصدار','Up to date')+'</span>':'<b dir="ltr">'+m[1]+'</b> <span class="bd void">'+T('يوجد إصدار أحدث — حدّث الصفحة مرتين','A newer version exists — reload twice')+'</span>'):'—'}catch(e){a.textContent=T('تعذّر الفحص (غير متصل؟)','Could not check (offline?)')}}
+ if(o){try{const reg=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration(),ks=window.caches?await caches.keys():[];let n=0;for(const k of ks){n+=(await (await caches.open(k)).keys()).length}o.innerHTML=reg&&reg.active&&n?'<span class="bd active">✔ '+T('جاهز','Ready')+'</span> '+n+' '+T('ملف مخزَّن','cached files'):'<span class="bd void">'+T('غير جاهز بعد — افتح الموقع مرة أخرى بعد النشر','Not ready yet — reopen the site once after publishing')+'</span>'}catch(e){o.textContent='—'}}}
+A.appinst=async()=>{if(!DEF)return;DEF.prompt();try{await DEF.userChoice}catch(e){}DEF=null;render()};
+A.appchk=async()=>{try{const reg=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();if(reg)await reg.update()}catch(e){}fill()};
+A.appclr=async()=>{if(!confirm(T('سيُمسح تخزين الملفات المؤقت فقط وتُعاد الصفحة. بياناتك لن تُمس. متابعة؟','Only the cached files are cleared and the page reloads. Your data is untouched. Continue?')))return;try{const rs=navigator.serviceWorker?await navigator.serviceWorker.getRegistrations():[];for(const r of rs)await r.unregister();if(window.caches)for(const k of await caches.keys())await caches.delete(k)}catch(e){}location.reload()};
+const _view=window.view;window.view=function(){const h=_view();if(ST.tab!='sync')return h;setTimeout(fill,60);return h.replace('<div class="lk">','<div class="lk">'+card())};
+A.about=()=>{modal(T('عن البرنامج','About'),`<div class="abt">${window.__esMark?window.__esMark(84):''}<h2>ERP Sports</h2><p>${T('نظام إدارة الأندية والأنشطة الرياضية','Sports clubs & activities management')}</p><p>${T('الإصدار','Version')}: <b dir="ltr">${VER}</b> · ${BUILD}</p><p>${esc(bname())}</p></div><div class="bt"><button class="b" data-a="tab" data-t="sync" data-close>${T('التثبيت والتحديثات','Install & updates')}</button><button class="b pr" data-close>${t('close')}</button></div>`)};
 })();
 
 </script>

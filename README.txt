@@ -1,4 +1,4 @@
-ERP Sports v1.0.0
-انشر كل الملفات معًا في مستودع مخصص للبرنامج على HTTPS (مثل GitHub Pages). لا ترفع أي ملف بيانات أو نسخة احتياطية أو ملفات المكتبة الخاصة.
-قبل التحديث صدّر نسخة احتياطية. التحديث يرفع إصدار قاعدة البيانات المحلية ولا رجعة فيه.
-Publish all files together in a dedicated repo over HTTPS. Never upload data, backups or private library files.
+ERP Sports v1.0.1
+لتحديث نسخة منشورة: ارفع index.html و sw.js فقط (Add file > Upload files) واحفظ.
+انشر كل الملفات في مستودع مخصص على HTTPS. لا ترفع بيانات أو نسخًا احتياطية.
+To update a published copy: upload index.html and sw.js only.
