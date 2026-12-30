@@ -298,7 +298,7 @@ tbl_search:['بحث في الجدول…','Search table…']});
 
 
 'use strict';
-const VER='1.0.1';
+const VER='1.0.2';
 const $=(s,r=document)=>r.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,9);
@@ -1888,8 +1888,28 @@ async function mkEntry(prim,head,seq){const o=[];for(const p of prim){if(p.del){
 let q=Promise.resolve(),bc=null;try{bc=new BroadcastChannel('erp-sports')}catch(e){}
 const _c=window.commit;
 window.commit=function(ops){const p=q.then(()=>go(ops));q=p.catch(()=>{});return p};
+
+const mxOf=a=>{let m=0;for(const x of a)if(x!=null&&x>m)m=x;return m};
+const NUMS=[
+['journal',o=>o.no,(o,n)=>{o.no=n},()=>D.journal.map(x=>x.no),'je'],
+['journal',o=>o.src&&o.src.type=='receipt'?o.src.rc:null,(o,n)=>{o.src.rc=n},()=>D.journal.filter(x=>x.src&&x.src.type=='receipt').map(x=>x.src.rc),'rc'],
+['journal',o=>o.src&&o.src.type=='expense'?o.src.ex:null,(o,n)=>{o.src.ex=n},()=>D.journal.filter(x=>x.src&&x.src.type=='expense').map(x=>x.src.ex),'ex'],
+['journal',o=>o.src&&o.src.type=='income'?o.src.inc:null,(o,n)=>{o.src.inc=n},()=>D.journal.filter(x=>x.src&&x.src.type=='income').map(x=>x.src.inc),'inc'],
+['journal',o=>o.src&&o.src.type=='isale'?o.src.is:null,(o,n)=>{o.src.is=n},()=>D.journal.filter(x=>x.src&&x.src.type=='isale').map(x=>x.src.is),'is'],
+['subs',o=>o.no,(o,n)=>{o.no=n},()=>D.subs.map(x=>x.no),'sub'],
+['purs',o=>o.no,(o,n,ops)=>{const old=o.no;o.no=n;ops.forEach(q=>{if(q.s=='journal'&&q.o&&q.o.src&&q.o.src.pur==o.id&&typeof q.o.desc=='string')q.o.desc=q.o.desc.replace('#'+old,'#'+n)})},()=>D.purs.map(x=>x.no),'pu'],
+['members',o=>/^M-\d+$/.test(o.code||'')?+o.code.slice(2):null,(o,n)=>{o.code='M-'+pad(n)},()=>D.members.map(x=>/^M-\d+$/.test(x.code||'')?+x.code.slice(2):null),'mem'],
+['items',o=>/^I-\d+$/.test(o.code||'')?+o.code.slice(2):null,(o,n)=>{o.code='I-'+pad(n)},()=>D.items.map(x=>/^I-\d+$/.test(x.code||'')?+x.code.slice(2):null),'it'],
+['assets',o=>/^FA-\d+$/.test(o.code||'')?+o.code.slice(3):null,(o,n)=>{o.code='FA-'+pad(n,3)},()=>D.assets.map(x=>/^FA-\d+$/.test(x.code||'')?+x.code.slice(3):null),'fa']];
+async function fresh(){const h=await idbGet('oplog','head'),m=D.oplog.find(e=>e.id=='head');if((h?h.seq:0)!==(m?m.seq:0))await DB.loadAll()}
+function fixNums(ops){const cf=ops.find(p=>p.s=='settings'&&p.o&&p.o.id=='main'),cn=cf?(cf.o.counters=cf.o.counters||{}):null;
+ for(const [st,get,set,all,ck] of NUMS){const mine=ops.filter(p=>p.s==st&&p.o&&!p.del&&!byId(st,p.o.id)&&get(p.o)!=null);
+  if(!mine.length){if(cn)cn[ck]=Math.max(cn[ck]||0,mxOf(all()));continue}
+  const used=new Set(all().filter(x=>x!=null));const top=mxOf(used);const seen=new Set();
+  for(const p of mine){let n=get(p.o);if(used.has(n)||seen.has(n)){n=Math.max(top,mxOf(seen))+1;set(p.o,n,ops)}seen.add(n)}
+  if(cn)cn[ck]=Math.max(cn[ck]||0,top,mxOf(seen))}}
 async function go(ops){const prim=ops.filter(o=>!SKIP.includes(o.s));if(!prim.length||!DB.db)return _c(ops);
- return withLock(async()=>{const head=await idbGet('oplog','head').catch(()=>null),seq=(head?head.seq:0)+1,e=await mkEntry(prim,head,seq);if(!e)return _c(ops);
+ return withLock(async()=>{await fresh().catch(()=>{});fixNums(ops);const head=await idbGet('oplog','head').catch(()=>null),seq=(head?head.seq:0)+1,e=await mkEntry(prim,head,seq);if(!e)return _c(ops);
   const r=await _c(ops.concat([{s:'oplog',o:e},{s:'oplog',o:{id:'head',seq,h:e.h,ts:e.ts,dev:DEV}}]));try{bc&&bc.postMessage({tab:TAB,seq})}catch(x){}dirty();return r})}
 async function verify(){const es=D.oplog.filter(e=>/^o\d+$/.test(e.id)).sort((a,b)=>a.seq-b.seq),an=D.oplog.find(e=>e.id=='anchor');let prev=an?an.h:'',n=0;for(const e of es){if(n==0&&!an&&e.p!=='')return {ok:false,n,bad:e.seq,why:'start'};if(e.p!==prev)return {ok:false,n,bad:e.seq,why:'link'};const h=await H(prev+'|'+JSON.stringify({seq:e.seq,dev:e.dev,ts:e.ts,u:e.u,o:e.o}));if(h!==e.h)return {ok:false,n,bad:e.seq,why:'hash'};prev=e.h;n++}const hd=D.oplog.find(e=>e.id=='head');return {ok:!hd||hd.h===prev||!es.length,n,head:hd?hd.seq:0}}
 A.opver=guard(async()=>{const r=await verify();ST.opv=r;render()});
